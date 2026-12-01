@@ -107,8 +107,9 @@ ol.steps{list-style:none}
 
 /* faq */
 .faq-sec{background:var(--cream)}
-.faq{max-width:780px;margin:2.5rem auto 0}
-.faq details{background:var(--paper);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;padding:0 24px}
+.faq{margin:2.5rem auto 0;display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;align-items:start}
+@media (max-width:760px){.faq{grid-template-columns:1fr;max-width:780px}}
+.faq details{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:0 24px}
 .faq summary{cursor:pointer;list-style:none;padding:20px 0;font-weight:600;display:flex;justify-content:space-between;gap:1rem}
 .faq summary::-webkit-details-marker{display:none}
 .faq summary::after{content:"+";font-size:1.4rem;color:var(--mint-d);line-height:1}
