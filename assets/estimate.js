@@ -50,7 +50,8 @@ const PRICING = {
     '2x':   { label: '2x / week',                   visitsPerWeek: 2, discount: 0.10 },
     '3x':   { label: '3x / week',                   visitsPerWeek: 3, discount: 0.20 },
     '5x':   { label: '5x / week (nightly weekdays)',visitsPerWeek: 5, discount: 0.40 },
-    'once': { label: 'One-time',                    visitsPerWeek: 0, discount: 0    },
+    // We don't do one-time cleans right now. To bring them back, add:
+    // 'once': { label: 'One-time', visitsPerWeek: 0, discount: 0 },
   },
 
   // A one-time job is a deep clean: standard visit price × this multiplier.
