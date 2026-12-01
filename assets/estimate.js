@@ -49,7 +49,9 @@ const PRICING = {
     '1x':   { label: '1x / week',                   visitsPerWeek: 1, discount: 0    },
     '2x':   { label: '2x / week',                   visitsPerWeek: 2, discount: 0.10 },
     '3x':   { label: '3x / week',                   visitsPerWeek: 3, discount: 0.20 },
-    '5x':   { label: '5x / week (nightly weekdays)',visitsPerWeek: 5, discount: 0.40 },
+    '5x':   { label: '5x / week',                   visitsPerWeek: 5, discount: 0.40 },
+    '6x':   { label: '6x / week',                   visitsPerWeek: 6, discount: 0.45 },
+    '7x':   { label: '7x / week (every night)',     visitsPerWeek: 7, discount: 0.50 },
     // We don't do one-time cleans right now. To bring them back, add:
     // 'once': { label: 'One-time', visitsPerWeek: 0, discount: 0 },
   },
