@@ -26,10 +26,13 @@ const PRICING = {
 
   // Floor type. `carpetShare` is the share of floor treated as carpet when
   // pricing carpet extraction / strip & wax add-ons.
+  // `none` is for clients who only want trash and restrooms: its multiplier is
+  // the share of the square-footage cost left once floor care is taken out.
   floorTypes: {
     carpet: { label: 'Mostly carpet',     multiplier: 1.0,  carpetShare: 0.8 },
     mixed:  { label: 'Mixed',             multiplier: 1.02, carpetShare: 0.5 },
     hard:   { label: 'Mostly hard floor', multiplier: 1.03, carpetShare: 0.1 },
+    none:   { label: 'No floor cleaning', hint: 'Just trash &amp; restrooms', multiplier: 0.5, carpetShare: 0, noFloors: true },
   },
 
   // Traffic level, from employees + daily visitors. First match wins.
@@ -152,7 +155,7 @@ function calcEstimate(s, P) {
   const savingsMonthly = listPerVisit * freq.discount * visits;
   const oneTime = sum(oneTimeAddons);
 
-  lines.push([`Cleaning, ${Math.round(sqft).toLocaleString('en-US')} sq ft (per visit)`, cleaning]);
+  lines.push([`${floor.noFloors ? 'Trash & upkeep, no floors' : 'Cleaning'}, ${Math.round(sqft).toLocaleString('en-US')} sq ft (per visit)`, cleaning]);
   if (toilets) lines.push([`Toilets: ${toilets} × $${P.perToiletPerVisit} (per visit)`, toiletCost]);
   if (kit) lines.push([`Kitchens/breakrooms: ${kit} × $${P.perKitchenPerVisit} (per visit)`, kitchenCost]);
   perVisitAddons.forEach(a => lines.push([`${a.label} (per visit)`, a.amount]));
@@ -239,7 +242,7 @@ if (typeof document !== 'undefined') (function () {
   $('#opts-type').innerHTML = Object.entries(P.facilityTypes)
     .map(([k, t]) => optHTML('radio', 'type', k, t.label, esc(t.hint))).join('');
   $('#opts-floor').innerHTML = Object.entries(P.floorTypes)
-    .map(([k, f]) => optHTML('radio', 'floor', k, f.label)).join('');
+    .map(([k, f]) => optHTML('radio', 'floor', k, f.label, f.hint)).join('');
   $('#opts-freq').innerHTML = Object.entries(P.frequencies).map(([k, f]) => {
     const note = f.visitsPerWeek === 0 ? 'Deep clean, single visit'
       : f.discount ? `Save ${Math.round(f.discount * 100)}% per visit` : 'Standard rate';
@@ -329,6 +332,7 @@ if (typeof document !== 'undefined') (function () {
       rows.push(['Frequency', e.freq.label + (e.freqAssumed ? ' (assumed)' : '')]);
     }
     rows.push(['Facility', `${e.type.label}, ${Math.round(e.sqft).toLocaleString('en-US')} sq ft`]);
+    if (e.floor.noFloors) rows.push(['Floors', 'Not included']);
     html += `<ul class="sum-rows">${rows.map(r => `<li><span>${esc(r[0])}</span><span>${esc(r[1])}</span></li>`).join('')}</ul>`;
 
     if (e.addons.length) {
@@ -407,7 +411,7 @@ if (typeof document !== 'undefined') (function () {
     sqft: () => { const v = num($('#sqft').value); return v != null && v >= 100 && v <= 1000000 ? '' : 'Enter your cleanable square footage, for example 3500. A rough number is fine.'; },
     toilets: () => intIn(num($('#toilets').value), 0, 500) ? '' : 'Enter the number of toilets (0 or more, whole number).',
     kitchens: () => intIn(num($('#kitchens').value), 0, 100) ? '' : 'Enter the number of kitchens or breakrooms (0 or more, whole number).',
-    'fs-floor': () => checked('floor') ? '' : 'Please choose your floor type.',
+    'fs-floor': () => checked('floor') ? '' : 'Please choose your floors, or no floor cleaning.',
     people: () => intIn(num($('#people').value), 0, 100000) ? '' : 'Enter an approximate number of people per day. A rough guess is fine.',
     'fs-freq': () => checked('freq') ? '' : 'Please choose how often you need cleaning.',
     business: () => $('#business').value.trim() ? '' : 'Enter your business name.',
@@ -577,6 +581,7 @@ if (typeof document !== 'undefined') (function () {
     ];
     if (e.mode === 'recurring') rows.push(['Frequency', `${e.freq.label} (${visitsText(e.visits)} visits/month, ≈ ${money(e.perVisit)} per visit)`]);
     rows.push(['Facility', `${e.type.label}, ${Math.round(e.sqft).toLocaleString('en-US')} sq ft`]);
+    if (e.floor.noFloors) rows.push(['Floors', 'Not included']);
     if (e.addons.length) rows.push(['Add-ons', e.addons.map(a => a.label).join(', ')]);
     if (e.mode === 'recurring' && e.oneTimeRange) rows.push(['One-time projects', moneyRange(e.oneTimeRange)]);
     rows.push(['Requested walkthrough', `${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${win.toLowerCase()}`]);
