@@ -210,40 +210,8 @@ if (typeof document !== 'undefined') (function () {
   'use strict';
   const P = PRICING;
 
-  /* --- slow, eased page scrolling (the browser's built-in smooth scroll is too quick) --- */
-  const SCROLL_MS_MIN = 800, SCROLL_MS_MAX = 1600;  // longer trips take longer, within these bounds
-  const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const easeInOutCubic = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  let scrollAnim = 0;
-  // block: 'start' puts el at the top (respecting its CSS scroll-margin-top), 'center' centers it.
-  function glideScroll(el, block) {
-    if (!el) return;
-    const root = document.documentElement;
-    const r = el.getBoundingClientRect();
-    const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
-    let target = block === 'center' ? scrollY + r.top - (innerHeight - r.height) / 2 : scrollY + r.top - margin;
-    target = Math.max(0, Math.min(target, root.scrollHeight - innerHeight));
-    const start = scrollY, dist = target - start;
-    cancelAnimationFrame(scrollAnim);
-    const jumpTo = y => { root.style.scrollBehavior = 'auto'; window.scrollTo(0, y); root.style.scrollBehavior = ''; };
-    if (reduceMotion || Math.abs(dist) < 2) { jumpTo(target); return; }
-    const duration = Math.min(SCROLL_MS_MAX, SCROLL_MS_MIN + Math.abs(dist) * 0.4);
-    // Let the person take over: any wheel, touch or key stops the animation where it is.
-    const STOPPERS = ['wheel', 'touchstart', 'keydown'];
-    let safety = 0;
-    const off = () => { clearTimeout(safety); STOPPERS.forEach(t => removeEventListener(t, stop)); };
-    const stop = () => { cancelAnimationFrame(scrollAnim); off(); };
-    STOPPERS.forEach(t => addEventListener(t, stop, { passive: true }));
-    // If frames are paused (e.g. a background tab), still land on the target.
-    safety = setTimeout(() => { stop(); jumpTo(target); }, duration + 300);
-    const t0 = performance.now();
-    const step = now => {
-      const k = Math.min(1, (now - t0) / duration);
-      jumpTo(start + dist * easeInOutCubic(k));
-      if (k < 1) scrollAnim = requestAnimationFrame(step); else off();
-    };
-    scrollAnim = requestAnimationFrame(step);
-  }
+  // The visitor controls scrolling: the page never moves on its own. The only moves
+  // are ones a visitor clicks for (the #estimate links and "Jump to booking").
   // Only time slot offered for now. Change this (and the note on the page) when hours expand.
   const SERVICE_HOURS = 'After hours (after 6 pm)';
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -255,12 +223,6 @@ if (typeof document !== 'undefined') (function () {
   const visitsText = v => (Math.round(v * 10) / 10).toString();
   // "From $___ / month" on the hero card follows the monthly minimum.
   $$('[data-price-min]').forEach(el => { el.textContent = money(P.minimumMonthly); });
-  // In-page "Get an Instant Estimate" links use the same gentle glide.
-  $$('a[href="#estimate"]').forEach(a => a.addEventListener('click', ev => {
-    ev.preventDefault();
-    glideScroll($('#estimate'));
-    try { history.replaceState(null, '', location.pathname + location.search + '#estimate'); } catch (e) { /* ignore */ }
-  }));
 
   const calc = $('#calc');
   const book = $('#book');
@@ -471,17 +433,15 @@ if (typeof document !== 'undefined') (function () {
   // Checked top to bottom, in page order.
   const CALC_FIELDS = ['sqft', 'toilets', 'kitchens', 'fs-floor', 'people', 'fs-type', 'fs-freq'];
   const BOOK_FIELDS = ['business', 'contact', 'phone', 'email', 'address', 'walk_date', 'fs-window', 'start_date'];
-  // Shows every error at once and moves to the first one. Returns how many fields need fixing.
+  // Shows every error at once. Returns how many fields need fixing. The page doesn't move:
+  // the message by the button says how many fields need fixing.
   function validate(keys) {
     const bad = keys.map(k => setErr(k, CHECKS[k]())).filter(Boolean);
     // Open "Add more details" if an error is hiding inside it.
     bad.forEach(k => { const d = $('#' + k).closest('details'); if (d) d.open = true; });
-    if (bad.length) {
-      const t = focusTarget(bad[0]);
-      const box = t && (t.closest('fieldset') || t.closest('.field'));
-      if (box) glideScroll(box, 'center');
-      if (t) t.focus({ preventScroll: true });
-    }
+    // Focus the first one for keyboard and screen-reader users, without scrolling to it.
+    const t = bad.length && focusTarget(bad[0]);
+    if (t) t.focus({ preventScroll: true });
     return bad.length;
   }
   // Re-check a field as soon as the person fixes it (only if it was showing an error).
@@ -520,16 +480,14 @@ if (typeof document !== 'undefined') (function () {
       return;
     }
     openBooking();
-    const first = $('#business');
-    first.focus({ preventScroll: true });
-    // Bring the first field up if it opened below the fold (or under the phone price bar).
-    if (first.getBoundingClientRect().bottom > innerHeight - 100) glideScroll(first.closest('.row2'), 'center');
+    $('#business').focus({ preventScroll: true });
   });
 
   $('#skip-to-book').addEventListener('click', () => {
     openBooking();
     $('#shared-note').hidden = true;
-    glideScroll($('#sec-4'));
+    // The visitor asked for this move by clicking the button.
+    $('#sec-4').scrollIntoView({ block: 'start', behavior: 'instant' });
     $('#sec-4').focus({ preventScroll: true });
   });
 
@@ -603,11 +561,15 @@ if (typeof document !== 'undefined') (function () {
     if ($('#coi').checked) rows.push(['Certificate of insurance', 'We’ll email it before your walkthrough']);
     $('#done-rows').innerHTML = rows.map(r => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('');
     $('#done-name').textContent = $('#contact').value.trim().split(/\s+/)[0];
+    // Swapping the tall calculator for the short confirmation shrinks the page above the
+    // visitor. Keep the confirmation on screen where the Send button was, so nothing
+    // appears to move (the same thing browsers do when content above you changes).
+    const sentAt = Math.max(80, $('#submit-btn').getBoundingClientRect().top - 200);
     $('#est-app').hidden = true;
     $('#done').hidden = false;
     document.body.classList.add('est-done');
+    window.scrollTo({ top: scrollY + $('#done').getBoundingClientRect().top - sentAt, behavior: 'instant' });
     $('#done h2').focus({ preventScroll: true });
-    glideScroll($('#done'));
   }
 
   // Phones/tablets: show the bottom price bar only while the calculator is on screen.
@@ -619,10 +581,6 @@ if (typeof document !== 'undefined') (function () {
   /* --- start --- */
   if (readURL()) {
     $('#shared-note').hidden = false;
-    // Opened from a shared link: go straight to the calculator.
-    // Wait for fonts/images so the position is final.
-    const jump = () => $('#estimate').scrollIntoView({ block: 'start', behavior: 'instant' });
-    if (document.readyState === 'complete') jump(); else window.addEventListener('load', jump, { once: true });
   }
   render();
 })();
