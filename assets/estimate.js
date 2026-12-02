@@ -211,8 +211,7 @@ if (typeof document !== 'undefined') (function () {
   const P = PRICING;
 
   // The visitor controls scrolling: the page never moves on its own. The only moves
-  // are #estimate links a visitor clicks. The two in the header glide there slowly;
-  // the rest jump.
+  // are the "Get an Instant Estimate" (#estimate) links a visitor clicks, which glide there slowly.
   const SCROLL_MS_MIN = 800, SCROLL_MS_MAX = 1600;  // longer trips take longer, within these bounds
   const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const easeInOutCubic = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -243,7 +242,7 @@ if (typeof document !== 'undefined') (function () {
     };
     scrollAnim = requestAnimationFrame(step);
   }
-  document.querySelectorAll('nav a[href="#estimate"], header a[href="#estimate"]').forEach(a => a.addEventListener('click', ev => {
+  document.querySelectorAll('a[href="#estimate"]').forEach(a => a.addEventListener('click', ev => {
     ev.preventDefault();
     glideScroll(document.getElementById('estimate'));
     try { history.replaceState(null, '', location.pathname + location.search + '#estimate'); } catch (e) { /* ignore */ }
