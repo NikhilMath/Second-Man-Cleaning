@@ -4,48 +4,66 @@
    All dollar amounts are in US dollars.
    ========================================================================== */
 const PRICING = {
-  // Base cleaning rate per square foot, PER VISIT. Tiered, like tax brackets:
-  // the first 5,000 sq ft cost `rate` each, the next 15,000 the second rate, etc.
-  sqftTiers: [
-    { upTo: 5000,     rate: 0.016 },  // first 5,000 sq ft
-    { upTo: 20000,    rate: 0.011 },  // 5,001 – 20,000 sq ft
-    { upTo: Infinity, rate: 0.008 },  // everything over 20,000 sq ft
-  ],
+  // HOW A PRICE IS BUILT
+  //   hours per visit = floor-area time + toilets + kitchens + drive & setup
+  //   price per visit = hours × hourlyRate, minus the frequency discount
+  //   monthly         = price per visit × visits per month
+  // Every number below is something you can check on a real job: time a visit,
+  // and if it took longer than the estimate, lower `sqftPerHour` for that type.
 
-  // Facility-type multipliers (applied to the square-footage cost above).
+  // What one labor hour is billed at: wages, payroll taxes, supplies, insurance,
+  // gas and profit, all in. This is the single biggest dial.
+  hourlyRate: 45,
+
+  // Drive time and setup/packing up, added once to every visit.
+  travelMinutesPerVisit: 20,
+
+  // Square feet one person cleans per hour in a typical (low-traffic, carpeted)
+  // space of each type. Lower = slower = more expensive.
   facilityTypes: {
-    office:     { label: 'Office',                      hint: 'Desks, conference rooms',     multiplier: 1.0  },
-    retail:     { label: 'Retail / Storefront',         hint: 'Sales floor, fitting rooms',  multiplier: 1.05 },
-    medical:    { label: 'Medical / Dental office',     hint: 'Exam rooms, waiting area',    multiplier: 1.35 },
-    gym:        { label: 'Gym / Fitness studio',        hint: 'Equipment, locker rooms',     multiplier: 1.15 },
-    church:     { label: 'Church / Event space',        hint: 'Halls, classrooms',           multiplier: 0.9  },
-    restaurant: { label: 'Restaurant (front of house)', hint: 'Dining room, entry',          multiplier: 1.3  },
-    warehouse:  { label: 'Warehouse / Light industrial',hint: 'Open floor, office area',     multiplier: 0.7  },
-    other:      { label: 'Other',                       hint: 'Tell us in the notes',        multiplier: 1.0  },
+    office:     { label: 'Office',                      hint: 'Desks, conference rooms',     sqftPerHour: 3000 },
+    retail:     { label: 'Retail / Storefront',         hint: 'Sales floor, fitting rooms',  sqftPerHour: 2850 },
+    medical:    { label: 'Medical / Dental office',     hint: 'Exam rooms, waiting area',    sqftPerHour: 2200 },
+    gym:        { label: 'Gym / Fitness studio',        hint: 'Equipment, locker rooms',     sqftPerHour: 2600 },
+    church:     { label: 'Church / Event space',        hint: 'Halls, classrooms',           sqftPerHour: 3300 },
+    restaurant: { label: 'Restaurant (front of house)', hint: 'Dining room, entry',          sqftPerHour: 2300 },
+    warehouse:  { label: 'Warehouse / Light industrial',hint: 'Open floor, office area',     sqftPerHour: 4300 },
+    other:      { label: 'Other',                       hint: 'Tell us in the notes',        sqftPerHour: 3000 },
   },
 
-  // Floor type. `carpetShare` is the share of floor treated as carpet when
-  // pricing carpet extraction / strip & wax add-ons.
+  // Big spaces go faster per square foot (long open runs, bigger equipment).
+  // Tiered, like tax brackets: the first 5,000 sq ft clean at the type's normal
+  // speed, the next 15,000 at `speed` × that, and so on.
+  speedTiers: [
+    { upTo: 5000,     speed: 1.0 },  // first 5,000 sq ft
+    { upTo: 20000,    speed: 1.45 }, // 5,001 – 20,000 sq ft
+    { upTo: Infinity, speed: 2.0 },  // everything over 20,000 sq ft
+  ],
+
+  // Floor type. `timeMultiplier` scales the floor-area time (1.03 = 3% longer).
+  // `carpetShare` is the share of floor treated as carpet when pricing carpet
+  // extraction / strip & wax add-ons.
   // `none` is for clients who only want trash and restrooms: its multiplier is
-  // the share of the square-footage cost left once floor care is taken out.
+  // the share of the floor-area time left once floor care is taken out.
   floorTypes: {
-    carpet: { label: 'Mostly carpet',     multiplier: 1.0,  carpetShare: 0.8 },
-    mixed:  { label: 'Mixed',             multiplier: 1.02, carpetShare: 0.5 },
-    hard:   { label: 'Mostly hard floor', multiplier: 1.03, carpetShare: 0.1 },
-    none:   { label: 'No floor cleaning', hint: 'Just trash &amp; restrooms', multiplier: 0.5, carpetShare: 0, noFloors: true },
+    carpet: { label: 'Mostly carpet',     timeMultiplier: 1.0,  carpetShare: 0.8 },
+    mixed:  { label: 'Mixed',             timeMultiplier: 1.02, carpetShare: 0.5 },
+    hard:   { label: 'Mostly hard floor', timeMultiplier: 1.03, carpetShare: 0.1 },
+    none:   { label: 'No floor cleaning', hint: 'Just trash &amp; restrooms', timeMultiplier: 0.5, carpetShare: 0, noFloors: true },
   },
 
   // Traffic level, from employees + daily visitors. First match wins.
+  // `timeMultiplier` scales the floor-area time: busier spaces are dirtier.
   traffic: [
-    { key: 'low',    label: 'Low',    maxPeople: 24,       multiplier: 1.0  },
-    { key: 'medium', label: 'Medium', maxPeople: 75,       multiplier: 1.05 },
-    { key: 'high',   label: 'High',   maxPeople: Infinity, multiplier: 1.1  },
+    { key: 'low',    label: 'Low',    maxPeople: 24,       timeMultiplier: 1.0  },
+    { key: 'medium', label: 'Medium', maxPeople: 75,       timeMultiplier: 1.05 },
+    { key: 'high',   label: 'High',   maxPeople: Infinity, timeMultiplier: 1.1  },
   ],
 
-  perToiletPerVisit: 8,   // each toilet (and its stall/sink area), each visit
-  perKitchenPerVisit: 5,    // each kitchen / breakroom, each visit
+  minutesPerToilet: 10,   // each toilet (and its stall/sink area), each visit
+  minutesPerKitchen: 7,   // each kitchen / breakroom, each visit
 
-  weeksPerMonth: 4.33,      // visits per week × this = visits per month
+  weeksPerMonth: 4.33,    // visits per week × this = visits per month
 
   // Frequency options and their volume discount off the per-visit price.
   frequencies: {
@@ -77,14 +95,15 @@ const PRICING = {
 
 /* ---------- Pricing math (pure functions, no page code) ---------- */
 
-function tieredSqftCost(sqft, tiers) {
-  let cost = 0, prev = 0;
+// Hours to clean `sqft` at `sqftPerHour`, with big spaces going faster per the speed tiers.
+function floorAreaHours(sqft, sqftPerHour, tiers) {
+  let hours = 0, prev = 0;
   for (const t of tiers) {
     if (sqft <= prev) break;
-    cost += (Math.min(sqft, t.upTo) - prev) * t.rate;
+    hours += (Math.min(sqft, t.upTo) - prev) / (sqftPerHour * t.speed);
     prev = t.upTo;
   }
-  return cost;
+  return hours;
 }
 
 function trafficFor(people, P) {
@@ -115,10 +134,18 @@ function calcEstimate(s, P) {
   const toilets = Math.max(0, Math.round(s.toilets || 0));
   const kit = Math.max(0, Math.round(s.kitchens || 0));
 
-  const sqftBase = tieredSqftCost(sqft, P.sqftTiers);
-  const cleaning = sqftBase * type.multiplier * floor.multiplier * traffic.multiplier;
-  const toiletCost = toilets * P.perToiletPerVisit;
-  const kitchenCost = kit * P.perKitchenPerVisit;
+  // Labor time for one visit, in hours; each part is billed at the hourly rate.
+  const areaHours = floorAreaHours(sqft, type.sqftPerHour, P.speedTiers) * floor.timeMultiplier * traffic.timeMultiplier;
+  const toiletHours = toilets * P.minutesPerToilet / 60;
+  const kitchenHours = kit * P.minutesPerKitchen / 60;
+  const travelHours = P.travelMinutesPerVisit / 60;
+  const hoursPerVisit = areaHours + toiletHours + kitchenHours + travelHours;
+  const hrs = h => `${+h.toFixed(2)} hr`;
+
+  const cleaning = areaHours * P.hourlyRate;
+  const toiletCost = toiletHours * P.hourlyRate;
+  const kitchenCost = kitchenHours * P.hourlyRate;
+  const travelCost = travelHours * P.hourlyRate;
 
   const carpetSqft = sqft * floor.carpetShare;
   const qty = { 'visit': 1, 'sqft-visit': sqft, 'restroom-month': toilets, 'sqft': sqft,
@@ -132,11 +159,11 @@ function calcEstimate(s, P) {
   const monthlyAddons = addons.filter(a => a.per === 'restroom-month');
   const oneTimeAddons = addons.filter(a => !a.recurring);
 
-  const base = { type, floor, traffic, freq, freqKey, freqAssumed, sqft, toilets, kitchens: kit, addons };
+  const base = { type, floor, traffic, freq, freqKey, freqAssumed, sqft, toilets, kitchens: kit, addons, hoursPerVisit };
   const lines = [];
 
   if (freq.visitsPerWeek === 0) {
-    const visit = cleaning + toiletCost + kitchenCost;
+    const visit = cleaning + toiletCost + kitchenCost + travelCost;
     const deep = visit * P.oneTimeMultiplier;
     lines.push([`Deep clean (standard visit $${visit.toFixed(2)} × ${P.oneTimeMultiplier})`, deep]);
     // Recurring add-ons are done once on a one-time job.
@@ -149,7 +176,7 @@ function calcEstimate(s, P) {
   }
 
   const visits = freq.visitsPerWeek * P.weeksPerMonth;
-  const listPerVisit = cleaning + toiletCost + kitchenCost + sum(perVisitAddons);
+  const listPerVisit = cleaning + toiletCost + kitchenCost + travelCost + sum(perVisitAddons);
   const discounted = listPerVisit * (1 - freq.discount);
   const perVisit = Math.max(discounted, P.minimumPerVisit || 0);
   const visitMinApplied = perVisit > discounted;
@@ -158,9 +185,10 @@ function calcEstimate(s, P) {
   const savingsMonthly = Math.max(0, listPerVisit - perVisit) * visits;
   const oneTime = sum(oneTimeAddons);
 
-  lines.push([`${floor.noFloors ? 'Trash & upkeep, no floors' : 'Cleaning'}, ${Math.round(sqft).toLocaleString('en-US')} sq ft (per visit)`, cleaning]);
-  if (toilets) lines.push([`Toilets: ${toilets} × $${P.perToiletPerVisit} (per visit)`, toiletCost]);
-  if (kit) lines.push([`Kitchens/breakrooms: ${kit} × $${P.perKitchenPerVisit} (per visit)`, kitchenCost]);
+  lines.push([`${floor.noFloors ? 'Trash & upkeep, no floors' : 'Cleaning'}, ${Math.round(sqft).toLocaleString('en-US')} sq ft, ${hrs(areaHours)} (per visit)`, cleaning]);
+  if (toilets) lines.push([`Toilets: ${toilets} × ${P.minutesPerToilet} min, ${hrs(toiletHours)} (per visit)`, toiletCost]);
+  if (kit) lines.push([`Kitchens/breakrooms: ${kit} × ${P.minutesPerKitchen} min, ${hrs(kitchenHours)} (per visit)`, kitchenCost]);
+  lines.push([`Drive & setup, ${hrs(travelHours)} (per visit)`, travelCost]);
   perVisitAddons.forEach(a => lines.push([`${a.label} (per visit)`, a.amount]));
   if (freq.discount) lines.push([`Volume discount ${Math.round(freq.discount * 100)}% (per visit)`, -listPerVisit * freq.discount]);
   if (visitMinApplied) lines.push([`Per-visit minimum ($${P.minimumPerVisit})`, perVisit - discounted]);
@@ -173,7 +201,7 @@ function calcEstimate(s, P) {
     oneTime, oneTimeAddons, oneTimeRange: oneTime > 0 ? priceRange(oneTime, 0, P) : null, lines });
 }
 
-if (typeof module !== 'undefined') module.exports = { PRICING, calcEstimate, tieredSqftCost };
+if (typeof module !== 'undefined') module.exports = { PRICING, calcEstimate, floorAreaHours };
 
 
 /* ---------- Page code ---------- */
