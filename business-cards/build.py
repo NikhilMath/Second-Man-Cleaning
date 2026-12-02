@@ -20,12 +20,12 @@ PAGE_W, PAGE_H = TRIM_W + 2 * BLEED, TRIM_H + 2 * BLEED
 ROLE = "Commercial cleaning · Cache Valley"
 OFFICE = "(435) 227-5389"
 
-# slug, big line, cell phone (None = office line only), small line under it
+# slug, big line, job title (None = no title), cell phone (None = office line only), small line under it
 CARDS = [
-    ("nikhil-math", "Nikhil Math", "(435) 232-8058", ROLE),
-    ("grayson-nielsen", "Grayson Nielsen", "(435) 890-8583", ROLE),
+    ("nikhil-math", "Nikhil Math", "Co-owner", "(435) 232-8058", ROLE),
+    ("grayson-nielsen", "Grayson Nielsen", "Co-owner", "(435) 890-8583", ROLE),
     # General card: no person, just the office line.
-    ("second-man-cleaning", "Commercial Cleaning", None, "After hours · Logan &amp; Cache Valley"),
+    ("second-man-cleaning", "Commercial Cleaning", None, None, "After hours · Logan &amp; Cache Valley"),
 ]
 
 CSS = """
@@ -45,6 +45,7 @@ body{font-family:Inter,system-ui,sans-serif}
 .front .brand{display:flex;align-items:center;gap:.08in;font-size:9pt;color:#13294b}
 .front .brand img{width:.26in;height:.26in}
 .front .name{font-size:17pt;line-height:1.05;margin-top:.2in;color:#13294b}
+.front .title{font-size:8pt;font-style:italic;color:#2a9c84;margin-left:.08in;white-space:nowrap}
 .front .vet{font-size:7pt;color:#5b6475;margin-top:.04in}
 .front .vet+.vet{margin-top:.02in}
 .front .vet::before{content:"\\2713";color:#2a9c84;font-weight:700;margin-right:.04in}
@@ -71,7 +72,7 @@ CELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=
 MAIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>'
 WEB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 010 20M12 2a15 15 0 000 20"/></svg>'
 
-def page(name, cell, role):
+def page(name, title, cell, role):
     if cell:
         phones = f"""<span>{PHONE}<b>{OFFICE}</b><i>Office</i></span>
     <span>{CELL}<b>{cell}</b><i>Cell</i></span>"""
@@ -80,7 +81,7 @@ def page(name, cell, role):
     front = f"""
 <div class="card front{' two-phones' if cell else ''}"><div class="safe">
   <div class="brand serif"><img src="{LOGO}" alt="">Second Man Cleaning</div>
-  <div class="name serif">{name}</div>
+  <div class="name serif">{name}{f'<span class="title">{title}</span>' if title else ''}</div>
   <div class="role">{role}</div>
   <div class="vet">Veteran owned &amp; operated</div>
   <div class="vet">Licensed &amp; insured</div>
@@ -91,7 +92,7 @@ def page(name, cell, role):
   </div>
 </div></div>"""
     return f"""<!doctype html><html><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>{CSS}</style></head><body>{front}</body></html>"""
 
 def chrome(*args):
@@ -100,11 +101,11 @@ def chrome(*args):
 
 tmp = HERE / ".build"; tmp.mkdir(exist_ok=True)
 only = set(sys.argv[1:])
-for slug, name, cell, role in CARDS:
+for slug, name, title, cell, role in CARDS:
     if only and slug not in only:
         continue
     html = tmp / f"{slug}.html"
-    html.write_text(page(name, cell, role))
+    html.write_text(page(name, title, cell, role))
     chrome("--no-pdf-header-footer", f"--print-to-pdf={HERE / (slug + '.pdf')}", html.as_uri())
     # Preview shows the whole page, bleed included: inches x 96 CSS px, scale 3 for sharpness
     size = f"{round(PAGE_W * 96)},{round(PAGE_H * 96)}"
