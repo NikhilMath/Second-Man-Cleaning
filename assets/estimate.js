@@ -503,26 +503,7 @@ if (typeof document !== 'undefined') (function () {
   }
   book.addEventListener('change', syncCurrent);
 
-  /* --- after a tap/click on a single-choice option, glide to the next question --- */
-  // Nothing in Size & details or inside the booking section moves the page, so they have no entries here.
-  const NEXT_AFTER = {
-    type: () => $('#sec-3'),  // how often
-    freq: () => $('#sec-4'),  // booking
-  };
-  function glideTo(el) {
-    if (!el) return;
-    // Short pause so the checkmark registers before the page moves.
-    setTimeout(() => glideScroll(el), 250);
-  }
-  // Only for pointer clicks/taps: arrow keys also change radios, and jumping then would be disorienting.
-  let pointerPick = false;
-  document.addEventListener('pointerdown', ev => { pointerPick = !!ev.target.closest('.opt, .quick button'); }, true);
-  document.addEventListener('keydown', () => { pointerPick = false; }, true);
-  [calc, book].forEach(f => f.addEventListener('change', ev => {
-    const t = ev.target;
-    if (!pointerPick || t.type !== 'radio' || !NEXT_AFTER[t.name]) return;
-    glideTo(NEXT_AFTER[t.name](t.value));
-  }));
+  // Answering a question never moves the page; people scroll to the next step themselves.
 
   /* --- step 4: the booking fields open only when someone asks to book --- */
   function openBooking() {
