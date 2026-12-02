@@ -211,7 +211,43 @@ if (typeof document !== 'undefined') (function () {
   const P = PRICING;
 
   // The visitor controls scrolling: the page never moves on its own. The only moves
-  // are the plain #estimate links a visitor clicks.
+  // are #estimate links a visitor clicks. The two in the header glide there slowly;
+  // the rest jump.
+  const SCROLL_MS_MIN = 800, SCROLL_MS_MAX = 1600;  // longer trips take longer, within these bounds
+  const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const easeInOutCubic = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  let scrollAnim = 0;
+  // Eased scroll that puts el at the top (respecting its CSS scroll-margin-top).
+  function glideScroll(el) {
+    if (!el) return;
+    const root = document.documentElement;
+    const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+    const target = Math.max(0, Math.min(scrollY + el.getBoundingClientRect().top - margin, root.scrollHeight - innerHeight));
+    const start = scrollY, dist = target - start;
+    cancelAnimationFrame(scrollAnim);
+    if (reduceMotion || Math.abs(dist) < 2) { window.scrollTo(0, target); return; }
+    const duration = Math.min(SCROLL_MS_MAX, SCROLL_MS_MIN + Math.abs(dist) * 0.4);
+    // Let the person take over: any wheel, touch or key stops the animation where it is.
+    const STOPPERS = ['wheel', 'touchstart', 'keydown'];
+    let safety = 0;
+    const off = () => { clearTimeout(safety); STOPPERS.forEach(t => removeEventListener(t, stop)); };
+    const stop = () => { cancelAnimationFrame(scrollAnim); off(); };
+    STOPPERS.forEach(t => addEventListener(t, stop, { passive: true }));
+    // If frames are paused (e.g. a background tab), still land on the target.
+    safety = setTimeout(() => { stop(); window.scrollTo(0, target); }, duration + 300);
+    const t0 = performance.now();
+    const step = now => {
+      const k = Math.min(1, (now - t0) / duration);
+      window.scrollTo(0, start + dist * easeInOutCubic(k));
+      if (k < 1) scrollAnim = requestAnimationFrame(step); else off();
+    };
+    scrollAnim = requestAnimationFrame(step);
+  }
+  document.querySelectorAll('nav a[href="#estimate"], header a[href="#estimate"]').forEach(a => a.addEventListener('click', ev => {
+    ev.preventDefault();
+    glideScroll(document.getElementById('estimate'));
+    try { history.replaceState(null, '', location.pathname + location.search + '#estimate'); } catch (e) { /* ignore */ }
+  }));
   // Only time slot offered for now. Change this (and the note on the page) when hours expand.
   const SERVICE_HOURS = 'After hours (after 6 pm)';
   const $ = (sel, root) => (root || document).querySelector(sel);
