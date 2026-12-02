@@ -42,7 +42,7 @@ const PRICING = {
     { key: 'high',   label: 'High',   maxPeople: Infinity, multiplier: 1.1  },
   ],
 
-  perToiletPerVisit: 5,     // each toilet (and its stall/sink area), each visit
+  perToiletPerVisit: 8,   // each toilet (and its stall/sink area), each visit
   perKitchenPerVisit: 5,    // each kitchen / breakroom, each visit
 
   weeksPerMonth: 4.33,      // visits per week × this = visits per month
@@ -50,11 +50,11 @@ const PRICING = {
   // Frequency options and their volume discount off the per-visit price.
   frequencies: {
     '1x':   { label: '1x / week',                   visitsPerWeek: 1, discount: 0    },
-    '2x':   { label: '2x / week',                   visitsPerWeek: 2, discount: 0.10 },
-    '3x':   { label: '3x / week',                   visitsPerWeek: 3, discount: 0.20 },
-    '5x':   { label: '5x / week',                   visitsPerWeek: 5, discount: 0.40 },
-    '6x':   { label: '6x / week',                   visitsPerWeek: 6, discount: 0.45 },
-    '7x':   { label: '7x / week (every night)',     visitsPerWeek: 7, discount: 0.50 },
+    '2x':   { label: '2x / week',                   visitsPerWeek: 2, discount: 0.05 },
+    '3x':   { label: '3x / week',                   visitsPerWeek: 3, discount: 0.10 },
+    '5x':   { label: '5x / week',                   visitsPerWeek: 5, discount: 0.15 },
+    '6x':   { label: '6x / week',                   visitsPerWeek: 6, discount: 0.18 },
+    '7x':   { label: '7x / week (every night)',     visitsPerWeek: 7, discount: 0.20 },
     // We don't do one-time cleans right now. To bring them back, add:
     // 'once': { label: 'One-time', visitsPerWeek: 0, discount: 0 },
   },
@@ -66,6 +66,7 @@ const PRICING = {
   addOns: {},
 
   minimumMonthly: 250,  // smallest monthly contract
+  minimumPerVisit: 45,  // smallest price for one visit, after the volume discount
   minimumOneTime: 250,  // smallest one-time job
 
   rangePercent: 0.12,   // show the estimate as ± this percentage
@@ -149,10 +150,12 @@ function calcEstimate(s, P) {
 
   const visits = freq.visitsPerWeek * P.weeksPerMonth;
   const listPerVisit = cleaning + toiletCost + kitchenCost + sum(perVisitAddons);
-  const perVisit = listPerVisit * (1 - freq.discount);
+  const discounted = listPerVisit * (1 - freq.discount);
+  const perVisit = Math.max(discounted, P.minimumPerVisit || 0);
+  const visitMinApplied = perVisit > discounted;
   const raw = perVisit * visits + sum(monthlyAddons);
   const monthly = Math.max(raw, P.minimumMonthly);
-  const savingsMonthly = listPerVisit * freq.discount * visits;
+  const savingsMonthly = Math.max(0, listPerVisit - perVisit) * visits;
   const oneTime = sum(oneTimeAddons);
 
   lines.push([`${floor.noFloors ? 'Trash & upkeep, no floors' : 'Cleaning'}, ${Math.round(sqft).toLocaleString('en-US')} sq ft (per visit)`, cleaning]);
@@ -160,12 +163,13 @@ function calcEstimate(s, P) {
   if (kit) lines.push([`Kitchens/breakrooms: ${kit} × $${P.perKitchenPerVisit} (per visit)`, kitchenCost]);
   perVisitAddons.forEach(a => lines.push([`${a.label} (per visit)`, a.amount]));
   if (freq.discount) lines.push([`Volume discount ${Math.round(freq.discount * 100)}% (per visit)`, -listPerVisit * freq.discount]);
+  if (visitMinApplied) lines.push([`Per-visit minimum ($${P.minimumPerVisit})`, perVisit - discounted]);
   lines.push([`Per visit × ${+visits.toFixed(2)} visits/month`, perVisit * visits]);
   monthlyAddons.forEach(a => lines.push([`${a.label} (per month)`, a.amount]));
   if (raw < P.minimumMonthly) lines.push([`Monthly minimum ($${P.minimumMonthly})`, P.minimumMonthly - raw]);
 
   return Object.assign(base, { mode: 'recurring', visits, listPerVisit, perVisit, monthly,
-    minApplied: raw < P.minimumMonthly, savingsMonthly, range: priceRange(monthly, P.minimumMonthly, P),
+    minApplied: raw < P.minimumMonthly, visitMinApplied, savingsMonthly, range: priceRange(monthly, P.minimumMonthly, P),
     oneTime, oneTimeAddons, oneTimeRange: oneTime > 0 ? priceRange(oneTime, 0, P) : null, lines });
 }
 
@@ -342,7 +346,7 @@ if (typeof document !== 'undefined') (function () {
     if (e.mode === 'recurring' && e.oneTimeRange) {
       html += `<p class="sum-onetime">Plus one-time projects: <b>${moneyRange(e.oneTimeRange)}</b></p>`;
     }
-    if (e.mode === 'recurring' && e.savingsMonthly > 0 && !e.minApplied) {
+    if (e.mode === 'recurring' && e.savingsMonthly > 0 && !e.minApplied && !e.visitMinApplied) {
       html += `<p class="sum-save">${esc(e.freq.label.split(' (')[0])} saves you about <b>${money(e.savingsMonthly)}/month</b> with our ${Math.round(e.freq.discount * 100)}% volume discount.</p>`;
     } else if (e.mode === 'recurring' && e.freqKey === '1x' && !e.freqAssumed) {
       html += `<p class="sum-tip">Tip: 2x/week takes ${Math.round(P.frequencies['2x'].discount * 100)}% off every visit.</p>`;
