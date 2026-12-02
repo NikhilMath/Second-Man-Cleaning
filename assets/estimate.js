@@ -211,7 +211,7 @@ if (typeof document !== 'undefined') (function () {
   const P = PRICING;
 
   // The visitor controls scrolling: the page never moves on its own. The only moves
-  // are ones a visitor clicks for (the #estimate links and "Jump to booking").
+  // are the plain #estimate links a visitor clicks.
   // Only time slot offered for now. Change this (and the note on the page) when hours expand.
   const SERVICE_HOURS = 'After hours (after 6 pm)';
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -481,14 +481,6 @@ if (typeof document !== 'undefined') (function () {
     }
     openBooking();
     $('#business').focus({ preventScroll: true });
-  });
-
-  $('#skip-to-book').addEventListener('click', () => {
-    openBooking();
-    $('#shared-note').hidden = true;
-    // The visitor asked for this move by clicking the button.
-    $('#sec-4').scrollIntoView({ block: 'start', behavior: 'instant' });
-    $('#sec-4').focus({ preventScroll: true });
   });
 
   /* --- submit to Netlify Forms --- */
