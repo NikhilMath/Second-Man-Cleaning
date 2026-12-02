@@ -573,6 +573,8 @@ if (typeof document !== 'undefined') (function () {
       set('estimate_per_visit', money(e.perVisit));
       set('visits_per_month', visitsText(e.visits));
     }
+    // For the owners only: the labor time this price assumes, to check at the walkthrough.
+    set('estimate_hours_per_visit', `${+e.hoursPerVisit.toFixed(2)} hr (at $${P.hourlyRate}/hr, incl. ${P.travelMinutesPerVisit} min drive & setup)`);
     set('estimate_breakdown', e.lines.map(([l, a]) => `${l}: ${a < 0 ? '-' : ''}${money(Math.abs(a))}`).join(' | ') +
       ` | ESTIMATE: ${e.mode === 'once' ? money(e.total) : money(e.monthly) + '/month'}`);
     set('share_link', location.href);
