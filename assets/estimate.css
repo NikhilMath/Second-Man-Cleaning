@@ -147,10 +147,31 @@ legend .hint{margin-left:.35rem}
 .testimonial blockquote{font-family:var(--serif);font-size:1.35rem;line-height:1.35;margin-bottom:.8rem}
 .testimonial figcaption{opacity:.8;font-size:.95rem}
 
-/* tablet & phone: no summary panel; the price shows at the booking step */
+/* tablet & phone: summary becomes a bottom bar */
 @media (max-width:900px){
   .est-layout{grid-template-columns:1fr}
-  .summary{display:none}
+  .est-sec{padding-bottom:120px}
+  .summary{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:40;border-radius:20px 20px 0 0;padding:12px 20px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -12px 30px rgba(10,20,40,.25);max-height:82vh;overflow:auto;transform:translateY(110%);visibility:hidden;transition:transform .25s,visibility .25s}
+  .summary.in-view{transform:none;visibility:visible}
+  .sum-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .sum-label{font-size:.7rem}
+  .sum-range,.summary.empty .sum-range{font-size:1.4rem;margin-top:.1rem}
+  .summary.empty .sum-unit{font-size:.85rem;margin-top:.1rem}
+  .sum-toggle{display:inline-flex;flex:none;background:none;border:1.5px solid rgba(246,241,231,.5);color:var(--cream);border-radius:999px;padding:.45rem .95rem;min-height:40px;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer}
+  .summary.empty .sum-toggle{display:none}
+  .summary:not(.open) .sum-body{display:none}
+  .sum-body{padding-bottom:6px}
+}
+/* phone: slimmer bar that only appears once there is a price */
+@media (max-width:640px){
+  .est-sec{padding-bottom:80px}
+  .summary.empty{display:none}
+  .summary{padding:8px 16px calc(8px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;box-shadow:0 -6px 18px rgba(10,20,40,.18);max-height:70vh}
+  .sum-head>div{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap;min-width:0}
+  .sum-label{font-size:.66rem}
+  .sum-range{font-size:1.15rem;margin-top:0}
+  .sum-unit{font-size:.8rem}
+  .sum-toggle{padding:.3rem .8rem;min-height:34px;font-size:.82rem}
 }
 @media (max-width:640px){
   .est-sec{padding-top:64px}
