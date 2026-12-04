@@ -18,9 +18,15 @@
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 
-# Print files (business cards) live in the repo but are not part of the website.
+# Print files (business cards, flyer) live in the repo but are not part of the website.
 [[redirects]]
   from = "/business-cards/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/flyer/*"
   to = "/404.html"
   status = 404
   force = true
