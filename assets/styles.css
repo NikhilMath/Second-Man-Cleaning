@@ -12,7 +12,6 @@ a{color:inherit}
 .wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
 h1,h2,h3{font-family:var(--serif);line-height:1.1;font-weight:600;letter-spacing:-.01em}
 h2{font-size:clamp(2rem,4vw,2.9rem);margin-bottom:.6rem}
-.eyebrow{display:inline-block;font-size:.78rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mint-d);margin-bottom:.9rem}
 .lede{color:var(--muted);font-size:1.1rem;max-width:620px}
 section{padding:96px 0}
 
@@ -200,8 +199,7 @@ footer .bottom a{opacity:1;font-size:inherit;text-decoration:underline}
 
 /* hero pricing card (right column on desktop, below the text on phones) */
 .hero .hero-card p{opacity:1;max-width:none;margin:0;font-size:1rem}
-.hero .hero-card .hero-card-label{font-size:.78rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mint-d)}
-.hero .hero-card .hero-price{font-family:var(--serif);font-size:1.5rem;line-height:1.1;color:var(--navy);margin-top:.5rem}
+.hero .hero-card .hero-price{font-family:var(--serif);font-size:1.5rem;line-height:1.1;color:var(--navy)}
 .hero-price b{font-size:3.4rem;font-weight:600;margin-left:.15rem}
 .hero-price span{font-family:var(--sans);font-size:1rem;color:var(--muted);margin-left:.3rem}
 .hero .hero-card .hero-card-note{color:var(--muted);font-size:.95rem;margin:.7rem 0 1.4rem}
