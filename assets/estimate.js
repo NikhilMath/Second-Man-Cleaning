@@ -252,13 +252,10 @@ if (typeof document !== 'undefined') (function () {
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   const money = n => '$' + Math.round(n).toLocaleString('en-US');
-  const moneyRange = r => r[0] === r[1] ? money(r[0]) : `${money(r[0])} – ${money(r[1])}`;
+  const moneyRange = r => r[0] === r[1] ? money(r[0]) : `${money(r[0])} to ${money(r[1])}`;
   const num = v => { const n = parseFloat(String(v).replace(/,/g, '')); return isFinite(n) ? n : null; };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const visitsText = v => (Math.round(v * 10) / 10).toString();
-  // "From $___ / month" on the hero card follows the monthly minimum.
-  $$('[data-price-min]').forEach(el => { el.textContent = money(P.minimumMonthly); });
-
   const calc = $('#calc');
   const book = $('#book');
   const summary = $('#summary');
@@ -604,6 +601,47 @@ if (typeof document !== 'undefined') (function () {
     new IntersectionObserver(entries => entries.forEach(en => summary.classList.toggle('in-view', en.isIntersecting)))
       .observe($('#est-app'));
   } else summary.classList.add('in-view');
+
+  /* --- quick price at the top of the page --- */
+  // Three questions, priced with the same PRICING numbers. The rest is assumed
+  // (the note under the button says so) until they fill in the full estimate.
+  const ASSUMED = { type: 'office', floor: 'mixed', kitchens: 1 };
+  const QUICK_FREQ = '3x';
+  $('#q-freqs').innerHTML = Object.entries(P.frequencies).filter(([, f]) => f.visitsPerWeek > 0).map(([k, f]) =>
+    `<label><input type="radio" name="q-freq" value="${k}" aria-label="${f.visitsPerWeek} per week"${k === QUICK_FREQ ? ' checked' : ''}><span aria-hidden="true">${f.visitsPerWeek}</span></label>`).join('');
+  const quick = $('#quick');
+  const quickAnswers = () => ({ sqft: Number($('#q-sqft').value), toilets: Number($('#q-toilets').value), freq: $('input[name="q-freq"]:checked', quick).value });
+  let quickTimer;
+  function renderQuick(announce) {
+    const q = quickAnswers(), e = calcEstimate(Object.assign({ addons: [] }, ASSUMED, q), P);
+    const size = q.sqft.toLocaleString('en-US') + ' sq ft';
+    $('#q-sqft-out').textContent = size;
+    $('#q-sqft').setAttribute('aria-valuetext', size);
+    $('#q-toilets-out').textContent = q.toilets;
+    $('#q-range').textContent = moneyRange(e.range);
+    $('#q-visit').textContent = `About ${money(e.perVisit)} per visit`;
+    if (!announce) return;
+    clearTimeout(quickTimer);
+    quickTimer = setTimeout(() => { $('#q-sr').textContent = `${moneyRange(e.range)} per month`; }, 900);
+  }
+  quick.addEventListener('input', () => renderQuick(true));
+  quick.addEventListener('submit', ev => ev.preventDefault());
+  // The button carries these answers into the full estimate. Assumed answers only
+  // fill blanks, so anything already chosen down there is kept.
+  $('#q-go').addEventListener('click', () => {
+    const q = quickAnswers(), now = readState();
+    const pick = (name, v) => { $(`input[name="${name}"][value="${v}"]`, calc).checked = true; };
+    $('#sqft').value = q.sqft;
+    $('#toilets').value = q.toilets;
+    pick('freq', q.freq);
+    if (!now.type) pick('type', ASSUMED.type);
+    if (!now.floor) pick('floor', ASSUMED.floor);
+    if (now.kitchens == null) $('#kitchens').value = ASSUMED.kitchens;
+    if (!now.type || !now.floor || now.kitchens == null) $('#quick-note').hidden = false;
+    ['sqft', 'toilets', 'kitchens', 'fs-type', 'fs-floor', 'fs-freq'].forEach(k => setErr(k, ''));
+    render();
+  });
+  renderQuick();
 
   /* --- start --- */
   if (readURL()) {
